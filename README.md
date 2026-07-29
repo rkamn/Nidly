@@ -1,2 +1,2 @@
-# Nidly-MVC5
-Movie Rental App
+# Spring Security - JWT & AUTH2
+Practice Spring boot App
