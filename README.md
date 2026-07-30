@@ -1,2 +1,2 @@
 # Nidly-MVC5
-Movie Rental App
+Movie Rental Application
