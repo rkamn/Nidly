@@ -1,0 +1,67 @@
+@model Nidly.ViewModels.CounterManagementViewModel
+
+@{
+    ViewBag.Title = "Counter accounts";
+}
+
+<section class="booking-page">
+    <header class="page-heading">
+        <div>
+            <p class="section-eyebrow">ADMINISTRATION</p>
+            <h1>Counter accounts<span>.</span></h1>
+            <p class="page-description">Create staff sign-ins and control ticket booking and cancellation access per counter.</p>
+        </div>
+    </header>
+
+    @if (TempData["AdminMessage"] is string message)
+    {
+        <p class="showtime-format-message showtime-format-success" role="status">@message</p>
+    }
+
+    <div class="admin-form-card">
+        <h2>Create a counter login</h2>
+        <form asp-action="CreateCounter" method="post" class="booking-form admin-form-grid">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="booking-validation" role="alert"></div>
+            <label asp-for="NewCounter.DisplayName"></label>
+            <input asp-for="NewCounter.DisplayName" class="booking-input" />
+            <span asp-validation-for="NewCounter.DisplayName" class="booking-field-error"></span>
+            <label asp-for="NewCounter.Username"></label>
+            <input asp-for="NewCounter.Username" class="booking-input" autocomplete="off" />
+            <span asp-validation-for="NewCounter.Username" class="booking-field-error"></span>
+            <label asp-for="NewCounter.Password"></label>
+            <input asp-for="NewCounter.Password" class="booking-input" autocomplete="new-password" />
+            <span asp-validation-for="NewCounter.Password" class="booking-field-error"></span>
+            <div class="permission-list">
+                <label><input asp-for="NewCounter.CanBook" /> Can book tickets</label>
+                <label><input asp-for="NewCounter.CanCancel" /> Can cancel tickets before showtime</label>
+            </div>
+            <button type="submit" class="action-button action-button-primary">Create counter</button>
+        </form>
+    </div>
+
+    <h2 class="admin-section-heading">Existing counters</h2>
+    @if (Model.Counters.Count == 0)
+    {
+        <p class="booking-secure-note">No counter accounts have been created yet.</p>
+    }
+    else
+    {
+        <div class="counter-list">
+            @foreach (var counter in Model.Counters)
+            {
+                <article class="counter-row">
+                    <div><strong>@counter.DisplayName</strong><span>Login: @counter.Username · @(counter.IsActive ? "Active" : "Disabled")</span></div>
+                    <form asp-action="UpdateCounter" method="post" class="permission-list counter-permissions">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@counter.Id" />
+                        <label><input type="checkbox" name="canBook" value="true" checked="@counter.CanBook" /> Book</label>
+                        <label><input type="checkbox" name="canCancel" value="true" checked="@counter.CanCancel" /> Cancel</label>
+                        <label><input type="checkbox" name="isActive" value="true" checked="@counter.IsActive" /> Active</label>
+                        <button type="submit" class="action-button action-button-primary">Save permissions</button>
+                    </form>
+                </article>
+            }
+        </div>
+    }
+</section>

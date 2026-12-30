@@ -1,31 +1,48 @@
 ﻿@model Nidly.ViewModels.RandomMovieViewModel
 @{
-    ViewBag.Title = "Random";
-    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Tonight's pick";
 }
 
-@*
-    
-    This is a comment
-    On multiple lines
+<section class="random-page">
+    <header class="page-heading">
+        <div>
+            <p class="section-eyebrow">CAN'T PICK? WE'VE GOT YOU.</p>
+            <h1>Tonight's pick<span>.</span></h1>
+            <p class="page-description">A little inspiration from the Nidly sample shelf.</p>
+        </div>
+        <a class="action-button action-button-quiet" asp-controller="Movies" asp-action="Index">&larr; Back to movies</a>
+    </header>
 
-*@
+    <article class="random-feature">
+        <div class="random-poster">
+            <span class="movie-card-index">NIDLY SPOTLIGHT</span>
+            <span class="random-poster-glow"></span>
+            <strong>@Model.Movie.Name</strong>
+            <span class="movie-card-art-bottom">TONIGHT'S SAMPLE PICK</span>
+        </div>
+        <div class="random-feature-copy">
+            <p class="card-overline">YOUR RANDOM PICK</p>
+            <h2>@Model.Movie.Name</h2>
+            <p class="page-description">A sample title chosen for a cozy night in. This demo page is a preview; it doesn't include rental or checkout functionality.</p>
 
-@{
-var className = Model.Customers.Count > 0 ? popular : null;
-}
-<h2 class="@className">@ViewData.Movie.Name</h2>
+            <div class="random-customer-list">
+                <span class="card-overline">SAMPLE CUSTOMERS</span>
+                @if (Model.Customers.Count == 0)
+                {
+                    <p class="random-no-customers">No sample customers are associated with this title.</p>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var customer in Model.Customers)
+                        {
+                            <li><span class="customer-avatar">@customer.Name.Substring(0, 1).ToUpperInvariant()</span>@customer.Name</li>
+                        }
+                    </ul>
+                }
+            </div>
 
-@if(Model.Customers.Count == 0)
-{
-  <text> No one has resnted this movie before.</text>
-}
-else
-{
-    <ul>
-      @foreach(var  customer in Model.Customers)
-       {
-          <li>@Customer.Model</li>
-       }
-</ul>
-}
+            <a class="action-button action-button-primary" asp-controller="Movies" asp-action="Index">Explore all movies <span aria-hidden="true">&rarr;</span></a>
+        </div>
+    </article>
+</section>

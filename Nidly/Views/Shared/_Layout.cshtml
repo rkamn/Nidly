@@ -1,26 +1,23 @@
-﻿@model Nidly.ViewModels.RandomMovieViewModel
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewBag.Title - My ASP.NET Application</title>
-    @Styles.Render("~/Content/css")
-    @Scripts.Render("~/bundles/modernizr")
+    <title>@(ViewBag.DocumentTitle ?? $"{ViewBag.Title} - Nidly")</title>
+    <link rel="stylesheet" href="/Content/bootstrap-lumen.css" />
+    <link rel="stylesheet" href="/Content/Site.css?v=admin-counter-console-1" />
 </head>
-<body>
+<body class="rental-body">
 
-    @Html.Partial("_NavBar", Model.Movie)
-    <div class="container body-content">
+    <partial name="_NavBar" />
+    <main class="site-main">
         @RenderBody()
-        <hr />
-        <footer>
-            <p>&copy; @DateTime.Now.Year - Nidly</p>
+        <footer class="site-footer">
+            <span>&copy; @DateTime.Now.Year Nidly Movie Club</span>
+            <span>Make tonight a movie night.</span>
         </footer>
-    </div>
+    </main>
 
-    @Scripts.Render("~/bundles/jquery")
-    @Scripts.Render("~/bundles/bootstrap")
     @RenderSection("scripts", required: false)
 </body>
 </html>

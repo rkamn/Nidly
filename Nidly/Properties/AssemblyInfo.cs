@@ -1,10 +1,12 @@
 ﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.Configuration.UserSecrets;
 
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
+[assembly: UserSecretsId("nidly-local-development-9b2e9c6f")]
 [assembly: AssemblyTitle("Nidly")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]

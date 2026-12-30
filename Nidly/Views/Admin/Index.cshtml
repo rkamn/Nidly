@@ -1,0 +1,32 @@
+@model Nidly.ViewModels.AdminDashboardViewModel
+
+@{
+    ViewBag.Title = "Admin dashboard";
+}
+
+<section class="booking-page">
+    <header class="page-heading">
+        <div>
+            <p class="section-eyebrow">NIDLY MANAGEMENT</p>
+            <h1>Admin dashboard<span>.</span></h1>
+            <p class="page-description">Manage customers, ticket sales, counters, and auditoriums from one place.</p>
+        </div>
+    </header>
+
+    <div class="admin-stat-grid">
+        <article class="admin-stat"><span>AMOUNT RECEIVED</span><strong>₹@Model.AmountReceived.ToString("N2")</strong><small>Recorded paid tickets</small></article>
+        <article class="admin-stat"><span>ISSUED TICKETS</span><strong>@Model.ActiveTicketCount</strong><small>Paid and free tickets</small></article>
+        <article class="admin-stat"><span>CUSTOMERS</span><strong>@Model.CustomerCount</strong><small>Customer profiles</small></article>
+        <article class="admin-stat"><span>ACTIVE COUNTERS</span><strong>@Model.ActiveCounterCount</strong><small>Staff accounts</small></article>
+        <article class="admin-stat"><span>AUDITORIUMS</span><strong>@Model.AuditoriumCount</strong><small>Available screens</small></article>
+    </div>
+
+    <div class="admin-action-grid">
+        <a class="admin-action-card" asp-controller="Customers" asp-action="Index"><strong>Customer list</strong><span>Review customer profiles and contact details.</span><b>View customers →</b></a>
+        <a class="admin-action-card" asp-action="Counters"><strong>Counter accounts</strong><span>Create staff logins and set booking/cancellation permissions.</span><b>Manage counters →</b></a>
+        <a class="admin-action-card" asp-action="Auditoriums"><strong>Auditoriums</strong><span>Add screens and configure their seat layouts.</span><b>Manage auditoriums →</b></a>
+        <a class="admin-action-card" asp-controller="Showtimes" asp-action="Index"><strong>Shows and formats</strong><span>Schedule movies in available auditoriums and configure 2D/3D.</span><b>Manage shows →</b></a>
+        <a class="admin-action-card" asp-controller="Bookings" asp-action="Create" asp-route-counter="true"><strong>Book at a counter</strong><span>Record a walk-up sale with cash or an externally collected online payment.</span><b>Start counter sale →</b></a>
+        <a class="admin-action-card" asp-controller="Bookings" asp-action="Cancel"><strong>Cancel a ticket</strong><span>Cancel a ticket before showtime and flag any paid amount for manual refund.</span><b>Cancel ticket →</b></a>
+    </div>
+</section>

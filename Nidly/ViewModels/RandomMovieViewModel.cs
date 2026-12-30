@@ -1,14 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Web;
-using Nidly.Models;
+﻿using Nidly.Models;
 
 namespace Nidly.ViewModels
 { 
       public class RandomMovieViewModel
 		{
-		public Movie Movie { get; set; }
-		public List<Customer> Customer { get; set; }
+		public Movie Movie { get; set; } = new Movie();
+		public IReadOnlyList<Customer> Customers { get; set; } = Array.Empty<Customer>();
 		}
 }

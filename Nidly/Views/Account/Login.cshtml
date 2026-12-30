@@ -1,0 +1,80 @@
+@model Nidly.ViewModels.LoginViewModel
+
+@{
+    ViewBag.Title = "Admin login";
+    Layout = "~/Views/Shared/_LoginLayout.cshtml";
+}
+
+<main class="login-page">
+    <section class="login-showcase" aria-label="Nidly movie rentals">
+        <a class="login-brand" asp-controller="Account" asp-action="Login">
+            <span class="login-brand-mark" aria-hidden="true"></span>
+            <span>NIDLY<small>YOUR MOVIE CLUB</small></span>
+        </a>
+
+        <div class="showcase-copy">
+            <p class="login-eyebrow"><span></span> YOUR NEXT MOVIE NIGHT</p>
+            <h1>Big stories.<br /><em>Right at home.</em></h1>
+            <p class="showcase-description">Find your next favorite, bring home the popcorn, and make tonight a movie night.</p>
+        </div>
+
+        <div class="poster-row" aria-hidden="true">
+            <article class="movie-poster poster-midnight">
+                <span class="poster-category">NIDLY PICKS</span>
+                <strong>THE<br />LAST<br />LIGHT</strong>
+                <span class="poster-meta">MYSTERY &bull; 2H 04M</span>
+            </article>
+            <article class="movie-poster poster-summer">
+                <span class="poster-category">CROWD FAVORITE</span>
+                <strong>SUMMER<br />SOMEWHERE</strong>
+                <span class="poster-meta">DRAMA &bull; 1H 52M</span>
+            </article>
+            <article class="movie-poster poster-orbit">
+                <span class="poster-category">NEW ARRIVAL</span>
+                <strong>ORBIT<br />UNKNOWN</strong>
+                <span class="poster-meta">SCI-FI &bull; 2H 11M</span>
+            </article>
+        </div>
+
+        <p class="showcase-footer">PICK A FILM. MAKE IT A NIGHT.</p>
+    </section>
+
+    <section class="login-panel">
+        <div class="login-card">
+            <div class="login-card-icon" aria-hidden="true">
+                <span></span>
+            </div>
+            <p class="login-eyebrow">MEMBER ACCESS</p>
+            <h2>Welcome back</h2>
+            <p class="login-intro">Sign in to your customer, counter, or administrator account.</p>
+
+            @if (TempData["AccountMessage"] is string accountMessage)
+            {
+                <p class="showtime-format-message showtime-format-success" role="status">@accountMessage</p>
+            }
+
+            <form asp-controller="Account" asp-action="Login" method="post" class="login-form">
+                @Html.AntiForgeryToken()
+                <input asp-for="ReturnUrl" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="login-validation" role="alert"></div>
+
+                <div class="login-field">
+                    <label asp-for="Username"></label>
+                    <input asp-for="Username" autocomplete="username" placeholder="Enter your username" autofocus />
+                    <span asp-validation-for="Username" class="field-validation"></span>
+                </div>
+
+                <div class="login-field">
+                    <label asp-for="Password"></label>
+                    <input asp-for="Password" autocomplete="current-password" placeholder="Enter your password" />
+                    <span asp-validation-for="Password" class="field-validation"></span>
+                </div>
+
+                <button type="submit" class="login-submit">Sign in <span aria-hidden="true">&rarr;</span></button>
+            </form>
+
+            <p class="login-note"><span aria-hidden="true">&#128274;</span> New customer? <a asp-action="Register">Create an account</a></p>
+        </div>
+        <p class="login-copyright">&copy; @DateTime.Now.Year Nidly Movie Club</p>
+    </section>
+</main>

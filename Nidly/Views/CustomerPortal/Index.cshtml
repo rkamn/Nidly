@@ -1,0 +1,68 @@
+@model IReadOnlyList<Nidly.Models.CustomerTicketSummary>
+
+@{
+    ViewBag.Title = "My tickets";
+    var indiaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+}
+
+<section class="booking-page">
+    <header class="page-heading">
+        <div>
+            <p class="section-eyebrow">YOUR NIDLY ACCOUNT</p>
+            <h1>My tickets<span>.</span></h1>
+            <p class="page-description">View the tickets linked to your customer profile.</p>
+        </div>
+    </header>
+    @if (TempData["TicketCancelSuccess"] is string success)
+    {
+        <p class="showtime-format-message showtime-format-success" role="status">@success</p>
+    }
+    @if (TempData["TicketCancelError"] is string error)
+    {
+        <p class="showtime-format-message showtime-format-error" role="alert">@error</p>
+    }
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <h2>No tickets on your account yet.</h2>
+            <p>Choose a movie and book your first seat.</p>
+            <a class="action-button action-button-primary" asp-controller="Bookings" asp-action="Create">Book tickets</a>
+        </div>
+    }
+    else
+    {
+        <div class="counter-list">
+            @foreach (var ticket in Model)
+            {
+                var showLocal = TimeZoneInfo.ConvertTimeFromUtc(
+                    DateTime.SpecifyKind(ticket.StartsAtUtc, DateTimeKind.Utc), indiaTimeZone);
+                <article class="counter-row customer-ticket-row">
+                    <div class="customer-ticket-meta">
+                        <strong>@ticket.MovieName</strong>
+                        <span>@showLocal.ToString("ddd, dd MMM yyyy · hh:mm tt") IST · @ticket.ScreenName</span>
+                        <span>Seats: @(string.IsNullOrWhiteSpace(ticket.Seats) ? "—" : ticket.Seats) · Ticket #@ticket.TicketNumber.ToString("D8")</span>
+                        <span>Status: @ticket.Status · ₹@ticket.Total.ToString("N2")</span>
+                    </div>
+                    <div class="customer-ticket-actions">
+                        @if (ticket.Status != "Cancelled")
+                        {
+                            <a class="action-button action-button-primary" asp-controller="Bookings" asp-action="Ticket" asp-route-ticketCode="@ticket.TicketCode">View ticket</a>
+                        }
+                        @if (ticket.CanCancel)
+                        {
+                            <form asp-action="Cancel" method="post" onsubmit="return confirm('Cancel this ticket? Any refund will be handled manually.');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="ticketCode" value="@ticket.TicketCode" />
+                                <button type="submit" class="action-button action-button-secondary">Cancel ticket</button>
+                            </form>
+                        }
+                        @if (ticket.Status == "Cancelled" && ticket.Total > 0m)
+                        {
+                            <span class="refund-required">Manual refund required</span>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>

@@ -1,0 +1,55 @@
+@model Nidly.ViewModels.AccountRegistrationViewModel
+
+@{
+    ViewBag.Title = "Create customer account";
+    Layout = "~/Views/Shared/_LoginLayout.cshtml";
+}
+
+<main class="login-page">
+    <section class="login-showcase" aria-label="Nidly movie rentals">
+        <a class="login-brand" asp-controller="Account" asp-action="Login">
+            <span class="login-brand-mark" aria-hidden="true"></span>
+            <span>NIDLY<small>YOUR MOVIE CLUB</small></span>
+        </a>
+        <div class="showcase-copy">
+            <p class="login-eyebrow"><span></span> YOUR NEXT MOVIE NIGHT</p>
+            <h1>Your seat.<br /><em>Your story.</em></h1>
+            <p class="showcase-description">Create your customer account to book tickets and keep your bookings together.</p>
+        </div>
+        <p class="showcase-footer">PICK A FILM. MAKE IT A NIGHT.</p>
+    </section>
+    <section class="login-panel">
+        <div class="login-card">
+            <p class="login-eyebrow">CUSTOMER MEMBERSHIP</p>
+            <h2>Create account</h2>
+            <p class="login-intro">Set up your Nidly customer login.</p>
+            <form asp-action="Register" method="post" class="login-form">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="login-validation" role="alert"></div>
+                <div class="login-field">
+                    <label asp-for="Name"></label>
+                    <input asp-for="Name" autocomplete="name" placeholder="Enter your full name" />
+                    <span asp-validation-for="Name" class="field-validation"></span>
+                </div>
+                <div class="login-field">
+                    <label asp-for="MobileNumber"></label>
+                    <input asp-for="MobileNumber" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10-digit mobile number" />
+                    <span asp-validation-for="MobileNumber" class="field-validation"></span>
+                </div>
+                <div class="login-field">
+                    <label asp-for="Username"></label>
+                    <input asp-for="Username" autocomplete="username" placeholder="Choose a username" />
+                    <span asp-validation-for="Username" class="field-validation"></span>
+                </div>
+                <div class="login-field">
+                    <label asp-for="Password"></label>
+                    <input asp-for="Password" autocomplete="new-password" placeholder="At least 8 characters" />
+                    <span asp-validation-for="Password" class="field-validation"></span>
+                </div>
+                <button type="submit" class="login-submit">Create account <span aria-hidden="true">&rarr;</span></button>
+            </form>
+            <p class="login-note">Already a member? <a asp-action="Login">Sign in</a></p>
+        </div>
+        <p class="login-copyright">&copy; @DateTime.Now.Year Nidly Movie Club</p>
+    </section>
+</main>

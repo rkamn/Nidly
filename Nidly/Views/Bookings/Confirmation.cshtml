@@ -1,0 +1,40 @@
+@model Nidly.Models.MovieTicket
+
+@{
+    ViewBag.Title = "Reservation complete";
+    var indiaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+    var showLocal = TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.SpecifyKind(Model.Showtime.StartsAtUtc, DateTimeKind.Utc),
+        indiaTimeZone);
+}
+
+<section class="booking-page booking-confirmation">
+    <div class="booking-confirmation-card">
+        <div class="booking-confirmation-mark" aria-hidden="true">✓</div>
+        <p class="section-eyebrow">RESERVATION COMPLETE</p>
+        <h1>Your movie night is set<span>.</span></h1>
+        <p class="page-description">
+            @(Model.PaymentId is null
+                ? "Your 100% coupon covered the booking. Generate your free ticket to view it."
+                : "Payment is confirmed. Generate your ticket to view it.")
+        </p>
+
+        <dl class="booking-receipt">
+            <div><dt>Movie</dt><dd>@Model.Booking.MovieName</dd></div>
+            <div><dt>Showtime</dt><dd>@showLocal.ToString("ddd, dd MMM yyyy · hh:mm tt") IST</dd></div>
+            <div><dt>Format</dt><dd>@Model.Showtime.Format</dd></div>
+            <div><dt>Seats</dt><dd>@string.Join(", ", Model.SeatNumbers)</dd></div>
+            <div><dt>Tickets</dt><dd>@Model.Booking.TicketCount</dd></div>
+            <div class="booking-receipt-total">
+                <dt>@(Model.PaymentId is null ? "Amount due" : "Amount paid")</dt>
+                <dd>₹@Model.Booking.Total.ToString("N2")</dd>
+            </div>
+        </dl>
+
+        <a class="action-button action-button-primary"
+           asp-action="Ticket"
+           asp-route-ticketCode="@Model.TicketCode">
+            Generate ticket <span aria-hidden="true">&rarr;</span>
+        </a>
+    </div>
+</section>

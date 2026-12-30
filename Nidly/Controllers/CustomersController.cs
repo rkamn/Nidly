@@ -1,39 +1,68 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Web.Mvc;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Nidly.Models;
-
+using Nidly.Services;
 
 namespace Nidly.Controllers
 {
-    public class CustomersController : Controller
+    [Authorize]
+    public class CustomersController(
+        NidlyDataStore dataStore,
+        AdminConsoleStore accountStore) : Controller
     {
-        public ViewResult Index()
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Index()
         {
-            var customers = GetCustomer();
-
-            return View(customers);
-            
+            return View(await dataStore.GetCustomersAsync());
         }
 
-        public ActionResult Details(int id)
+        public async Task<IActionResult> Details(int id)
         {
-            var customer = GetCustomer().SingleOrDefault(c =>c.Id == id);
+            if (!User.IsInRole("Admin")
+                && (!int.TryParse(User.FindFirstValue("CustomerId"), out var customerId)
+                    || customerId != id))
+            {
+                return Forbid();
+            }
+
+            var customer = await dataStore.FindCustomerAsync(id);
             if (customer == null)
-                return HttpNotFound();
+                return NotFound();
 
             return View(customer);
         }
-        private IEnumerable<Customer> GetCustomer()
-        {
-            return new List<Customer>
-            {
-                new Customer {Id = 1, Name = "Harry Potter"},
-                new Customer { Id =2, Name = "Khushboo Singh" }
 
-            };
-                
-        }        
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateMobileNumber(Customer customer)
+        {
+            if (!User.IsInRole("Admin")
+                && (!int.TryParse(User.FindFirstValue("CustomerId"), out var customerId)
+                    || customerId != customer.Id))
+            {
+                return Forbid();
+            }
+
+            var savedCustomer = await dataStore.FindCustomerAsync(customer.Id);
+            if (savedCustomer is null)
+            {
+                return NotFound();
+            }
+
+            if (!ModelState.IsValid)
+            {
+                savedCustomer.MobileNumber = customer.MobileNumber;
+                return View("Details", savedCustomer);
+            }
+
+            await dataStore.UpdateCustomerMobileNumberAsync(customer.Id, customer.MobileNumber!);
+            await accountStore.UpdateCustomerAccountMobileAsync(customer.Id, customer.MobileNumber!);
+            TempData["CustomerProfileMessage"] = "Mobile number saved to the customer profile.";
+            return RedirectToAction(nameof(Details), new { id = customer.Id });
+        }
     }
 }
     

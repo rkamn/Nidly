@@ -1,0 +1,237 @@
+@model Nidly.ViewModels.BookingViewModel
+
+@{
+    ViewBag.Title = "Book tickets";
+    var indiaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+}
+
+<section class="booking-page">
+    <header class="page-heading">
+        <div>
+            <p class="section-eyebrow">YOUR NEXT MOVIE NIGHT</p>
+            <h1>Choose your seats<span>.</span></h1>
+            <p class="page-description">@(Model.IsCounterSale ? "Select seats and record the payment collected at this counter." : "Pick a show, select one seat per person, and pay securely in Razorpay test mode.")</p>
+        </div>
+    </header>
+
+    <div class="booking-layout">
+        <form asp-action="Create" method="post" class="booking-form seat-booking-form">
+            <div asp-validation-summary="ModelOnly" class="booking-validation" role="alert"></div>
+            <input asp-for="IsCounterSale" type="hidden" />
+            <input id="selectedSeatValues" type="hidden" value="@string.Join(",", Model.SeatNumbers)" />
+
+            <label asp-for="MovieId"></label>
+            <select asp-for="MovieId" class="booking-input">
+                <option value="0">Choose a movie</option>
+                @foreach (var movie in Model.Movies)
+                {
+                    <option value="@movie.Id">@movie.Name</option>
+                }
+            </select>
+            <span asp-validation-for="MovieId" class="booking-field-error"></span>
+
+            <label asp-for="MobileNumber"></label>
+            <input asp-for="MobileNumber"
+                   class="booking-input"
+                   type="tel"
+                   inputmode="numeric"
+                   autocomplete="tel"
+                   placeholder="Enter your 10-digit mobile number"
+                   readonly="@(User.IsInRole("Customer") ? "readonly" : null)" />
+            <span asp-validation-for="MobileNumber" class="booking-field-error"></span>
+            @if (Model.IsCounterSale)
+            {
+                <label asp-for="CustomerName"></label>
+                <input asp-for="CustomerName" class="booking-input" autocomplete="name" placeholder="Enter the customer's name" />
+                <span asp-validation-for="CustomerName" class="booking-field-error"></span>
+            }
+
+            <label asp-for="ShowtimeId"></label>
+            <select asp-for="ShowtimeId" class="booking-input" data-selected-showtime="@Model.ShowtimeId">
+                <option value="0">Choose a showtime</option>
+                @foreach (var showtime in Model.Showtimes)
+                {
+                    var showLocal = TimeZoneInfo.ConvertTimeFromUtc(
+                        DateTime.SpecifyKind(showtime.StartsAtUtc, DateTimeKind.Utc),
+                        indiaTimeZone);
+                    <option value="@showtime.Id" data-movie-id="@showtime.MovieId">
+                        @showtime.MovieName — @showLocal.ToString("ddd, dd MMM · hh:mm tt") IST — @showtime.ScreenName — @showtime.Format
+                    </option>
+                }
+            </select>
+            <span asp-validation-for="ShowtimeId" class="booking-field-error"></span>
+
+            <div class="seat-selection-heading">
+                <label>Choose seats</label>
+                <span id="selectedSeatCount">0 people</span>
+            </div>
+            <div class="screen-indicator">SCREEN</div>
+            <div class="seat-map-legend" aria-label="Seat status legend">
+                <span><i class="seat-legend-open" aria-hidden="true"></i>Open</span>
+                <span><i class="seat-legend-held" aria-hidden="true"></i>On hold</span>
+                <span><i class="seat-legend-booked" aria-hidden="true"></i>Booked</span>
+            </div>
+            <div id="seatMap" class="seat-map" aria-live="polite">
+                <p class="seat-map-message">Select a movie and showtime to see available seats.</p>
+            </div>
+            <span asp-validation-for="SeatNumbers" class="booking-field-error"></span>
+
+            <label asp-for="CouponCode"></label>
+            <input asp-for="CouponCode" class="booking-input coupon-input" autocomplete="off" placeholder="Enter NEWYEAR1 for a free ticket" />
+            <span asp-validation-for="CouponCode" class="booking-field-error"></span>
+
+            @if (Model.IsCounterSale)
+            {
+                <label asp-for="CounterPaymentMethod"></label>
+                <select asp-for="CounterPaymentMethod" class="booking-input">
+                    <option value="CounterCash">Cash collected</option>
+                    <option value="CounterOnline">Online payment collected</option>
+                </select>
+                <span asp-validation-for="CounterPaymentMethod" class="booking-field-error"></span>
+                <button type="submit" class="action-button action-button-primary booking-submit">
+                    Issue counter ticket <span aria-hidden="true">&rarr;</span>
+                </button>
+                <p class="booking-secure-note">Record only payments already collected. Online-at-counter is a manual receipt entry; it does not call the payment provider.</p>
+            }
+            else
+            {
+                <button type="submit" class="action-button action-button-primary booking-submit">
+                    Continue to payment <span aria-hidden="true">&rarr;</span>
+                </button>
+                <p class="booking-secure-note">Seats are held for 15 minutes during payment; NEWYEAR1 completes a free booking without checkout.</p>
+            }
+        </form>
+
+        <aside class="booking-offer">
+            <span class="booking-offer-label">NEW YEAR SPECIAL</span>
+            @if (Model.FreeCoupon is { IsActive: true } freeCoupon
+                && Nidly.Models.BookingPolicy.TodayInIndia <= freeCoupon.ValidThrough)
+            {
+                <strong>100% <span>OFF</span></strong>
+                <p>Use <code>@freeCoupon.Code</code> for a free booking. No payment required.</p>
+                <div class="booking-offer-rule"></div>
+                <p class="booking-offer-date">Valid through @freeCoupon.ValidThrough.ToString("MMMM d, yyyy")</p>
+                @if (Model.Coupon is { IsActive: true } regularCoupon)
+                {
+                    <p>Or use <code>@regularCoupon.Code</code> for @regularCoupon.DiscountPercent.ToString("0.#")% off.</p>
+                }
+            }
+            else if (Model.Coupon is { IsActive: true } coupon
+                && Nidly.Models.BookingPolicy.TodayInIndia <= coupon.ValidThrough)
+            {
+                <strong>@coupon.DiscountPercent.ToString("0.#")% <span>OFF</span></strong>
+                <p>Use <code>@coupon.Code</code> when you book.</p>
+                <div class="booking-offer-rule"></div>
+                <p class="booking-offer-date">Valid through @coupon.ValidThrough.ToString("MMMM d, yyyy")</p>
+            }
+            else if (Model.Coupon is { } unavailableCoupon)
+            {
+                <strong>Offer unavailable</strong>
+                <p>@unavailableCoupon.Code is inactive or expired.</p>
+            }
+            else
+            {
+                <strong>Offer unavailable</strong>
+                <p>The coupon is currently inactive.</p>
+            }
+            <p class="booking-price-note">₹@Nidly.Models.BookingPolicy.TicketPriceInr.ToString("N2") per person. Test checkout only; no live charge.</p>
+        </aside>
+    </div>
+</section>
+
+@section scripts {
+    <script>
+        (() => {
+            const movieSelect = document.getElementById("MovieId");
+            const showtimeSelect = document.getElementById("ShowtimeId");
+            const seatMap = document.getElementById("seatMap");
+            const selectedCount = document.getElementById("selectedSeatCount");
+            const selectedSeatValues = document.getElementById("selectedSeatValues").value
+                .split(",").filter(Boolean);
+            const showtimeOptions = Array.from(showtimeSelect.options)
+                .filter(option => option.dataset.movieId);
+
+            function updateSelectedCount() {
+                const count = seatMap.querySelectorAll("input[name='SeatNumbers']:checked").length;
+                selectedCount.textContent = `${count} ${count === 1 ? "person" : "people"}`;
+            }
+
+            async function loadSeats() {
+                seatMap.replaceChildren();
+                if (!showtimeSelect.value || showtimeSelect.value === "0") {
+                    const message = document.createElement("p");
+                    message.className = "seat-map-message";
+                    message.textContent = "Select a movie and showtime to see available seats.";
+                    seatMap.append(message);
+                    updateSelectedCount();
+                    return;
+                }
+
+                const response = await fetch(`/Bookings/AvailableSeats?showtimeId=${encodeURIComponent(showtimeSelect.value)}`);
+                if (!response.ok) {
+                    throw new Error("Available seats could not be loaded.");
+                }
+
+                const seats = await response.json();
+                if (seats.length === 0) {
+                    const message = document.createElement("p");
+                    message.className = "seat-map-message";
+                    message.textContent = "No seats are available for this show.";
+                    seatMap.append(message);
+                    updateSelectedCount();
+                    return;
+                }
+
+                for (const seat of seats) {
+                    const isAvailable = seat.state === "Available";
+                    const isBooked = seat.state === "Booked";
+                    const statusText = isAvailable ? "open" : isBooked ? "booked" : "on hold";
+                    const label = document.createElement("label");
+                    label.className = `seat-option ${isAvailable ? "seat-option-available" : isBooked ? "seat-option-booked" : "seat-option-held"}`;
+                    label.title = `Seat ${seat.seatNumber} is ${statusText}.`;
+                    const checkbox = document.createElement("input");
+                    checkbox.type = "checkbox";
+                    checkbox.name = "SeatNumbers";
+                    checkbox.value = seat.seatNumber;
+                    checkbox.disabled = !isAvailable;
+                    checkbox.checked = isAvailable && selectedSeatValues.includes(seat.seatNumber);
+                    checkbox.setAttribute("aria-label", `Seat ${seat.seatNumber}, ${statusText}`);
+                    checkbox.addEventListener("change", updateSelectedCount);
+                    const seatName = document.createElement("span");
+                    seatName.textContent = seat.seatNumber;
+                    label.append(checkbox, seatName);
+                    seatMap.append(label);
+                }
+
+                updateSelectedCount();
+            }
+
+            function filterShowtimes() {
+                const movieId = movieSelect.value;
+                const previousShowtime = showtimeSelect.dataset.selectedShowtime;
+                showtimeSelect.replaceChildren(new Option("Choose a showtime", "0"));
+                const matching = showtimeOptions.filter(option => option.dataset.movieId === movieId);
+                for (const option of matching) {
+                    showtimeSelect.add(option.cloneNode(true));
+                }
+                const preferred = matching.find(option => option.value === previousShowtime);
+                showtimeSelect.value = preferred ? preferred.value : (matching[0]?.value || "0");
+                showtimeSelect.dataset.selectedShowtime = showtimeSelect.value;
+                selectedSeatValues.length = 0;
+                loadSeats().catch(() => {
+                    seatMap.textContent = "Available seats could not be loaded. Please try again.";
+                });
+            }
+
+            movieSelect.addEventListener("change", filterShowtimes);
+            showtimeSelect.addEventListener("change", () => {
+                showtimeSelect.dataset.selectedShowtime = showtimeSelect.value;
+                selectedSeatValues.length = 0;
+                loadSeats().catch(() => {
+                    seatMap.textContent = "Available seats could not be loaded. Please try again.";
+                });
+            });
+            filterShowtimes();
+        })();
+    </script>
+}

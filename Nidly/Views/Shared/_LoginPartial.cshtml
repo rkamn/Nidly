@@ -1,3 +1,11 @@
-﻿<div>
-    <h3>I am login Partial</h3>
-</div>
+﻿@if (User.Identity?.IsAuthenticated == true)
+{
+    <form asp-controller="Account" asp-action="Logout" method="post" class="site-signout">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="site-signout-button">Sign out</button>
+    </form>
+}
+else
+{
+    <a class="site-signout-button" asp-controller="Account" asp-action="Login">Sign in</a>
+}

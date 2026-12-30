@@ -2,32 +2,48 @@
 
 @{
     ViewBag.Title = "Customers";
-    Layout = "~/Views/Shared_Layout.cshtml";
- }
-
-<h2>Customers</h2>
-@if (!Model.Any())
-{
-    <p>We do not have any customers yet.</p>
+    var customers = Model.ToList();
 }
-else
-{
-    <table class="table table-bordered table-hover">
-        <thead>
-            <tr>
-                <th>Costomer</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach(var customer in Model)
+
+<section class="directory-page">
+    <header class="page-heading">
+        <div>
+            <p class="section-eyebrow">THE NIDLY COMMUNITY</p>
+            <h1>Our members<span>.</span></h1>
+            <p class="page-description">Review customer profiles and the mobile numbers attached to their bookings.</p>
+        </div>
+        <div class="catalog-count"><strong>@customers.Count.ToString("D2")</strong><span>CUSTOMERS</span></div>
+    </header>
+
+    @if (!customers.Any())
+    {
+        <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">N</span>
+            <h2>No members on the list yet.</h2>
+            <p>Customer profiles will appear here after registration or a completed counter booking.</p>
+        </div>
+    }
+    else
+    {
+        <div class="customer-grid">
+            @foreach (var customer in customers)
             {
-                <tr>
-                    <td>@Html.ActionLink(customer.Name,"Details", "Customers", new { id = customer.Id}, null)</td>
-                </tr>
+                <article class="customer-card">
+                    <div class="customer-avatar">@customer.Name.Substring(0, 1).ToUpperInvariant()</div>
+                    <div class="customer-card-copy">
+                        <span class="card-overline">MEMBER #@customer.Id.ToString("D2")</span>
+                        <h2>@customer.Name</h2>
+                        <p>Nidly customer</p>
+                    </div>
+                    <a class="customer-profile-link" asp-controller="Customers" asp-action="Details" asp-route-id="@customer.Id" aria-label="View @customer.Name's profile">&rarr;</a>
+                </article>
             }
-        </tbody>
-    </table>
+        </div>
+    }
 
-}
-
+    <aside class="directory-note">
+        <span>GOOD COMPANY MAKES A GREAT MOVIE NIGHT.</span>
+        <a asp-controller="Movies" asp-action="Index">Browse the movie shelf <span aria-hidden="true">&rarr;</span></a>
+    </aside>
+</section>
 

@@ -1,0 +1,46 @@
+@model Nidly.ViewModels.AuditoriumViewModel
+
+@{
+    ViewBag.Title = "Auditoriums";
+    var auditoriums = ViewBag.Auditoriums as IReadOnlyList<Nidly.Models.Auditorium>
+        ?? Array.Empty<Nidly.Models.Auditorium>();
+}
+
+<section class="booking-page">
+    <header class="page-heading">
+        <div>
+            <p class="section-eyebrow">ADMINISTRATION</p>
+            <h1>Auditoriums<span>.</span></h1>
+            <p class="page-description">Create named screens and seat layouts for future showtimes.</p>
+        </div>
+    </header>
+    @if (TempData["AdminMessage"] is string message)
+    {
+        <p class="showtime-format-message showtime-format-success" role="status">@message</p>
+    }
+    <div class="admin-form-card">
+        <h2>Add an auditorium</h2>
+        <form asp-action="Auditoriums" method="post" class="booking-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="booking-validation" role="alert"></div>
+            <label asp-for="Name"></label>
+            <input asp-for="Name" class="booking-input" placeholder="For example: Audi 2" />
+            <span asp-validation-for="Name" class="booking-field-error"></span>
+            <div class="admin-inline-fields">
+                <div><label asp-for="Rows"></label><input asp-for="Rows" class="booking-input" min="1" max="20" /><span asp-validation-for="Rows" class="booking-field-error"></span></div>
+                <div><label asp-for="SeatsPerRow"></label><input asp-for="SeatsPerRow" class="booking-input" min="1" max="30" /><span asp-validation-for="SeatsPerRow" class="booking-field-error"></span></div>
+            </div>
+            <button type="submit" class="action-button action-button-primary">Create auditorium</button>
+        </form>
+    </div>
+    <h2 class="admin-section-heading">Available auditoriums</h2>
+    <div class="counter-list">
+        @foreach (var auditorium in auditoriums)
+        {
+            <article class="counter-row">
+                <div><strong>@auditorium.Name</strong><span>@(auditorium.Rows * auditorium.SeatsPerRow) seats · @auditorium.Rows rows × @auditorium.SeatsPerRow</span></div>
+                <span class="admin-status">@((auditorium.IsActive) ? "Active" : "Inactive")</span>
+            </article>
+        }
+    </div>
+</section>

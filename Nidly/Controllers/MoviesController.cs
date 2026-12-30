@@ -1,58 +1,35 @@
-﻿using Nidly.Models;
-using System.Web.Mvc;
-using System.Collections.Generic;
-using System.Web.Configuration;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Nidly.Models;
+using Nidly.Services;
 using Nidly.ViewModels;
 
 namespace Nidly.Controllers
 {
-    public class MoviesController : Controller
+    [Authorize]
+    public class MoviesController(NidlyDataStore dataStore) : Controller
     {
-        public ViewResult Index()
+        public async Task<IActionResult> Index()
         {
-            var movies = GetMovies();
-
-            return View(movies);
+            return View(await dataStore.GetMoviesAsync());
         }
 
-        private IEnumerable<Movie> GetMovies()
-        {
-            return  new List<Movie>
-            {
-                 new Movie {Id = 1, Name = "3 Idiot"},
-                 new Movie {Id = 2, Name = "Koi Mil Gya"}
-            };
-    }
-
     // GET: Movies/Random
-        public ActionResult Random()
+        public async Task<IActionResult> Random()
         {
-            var movie = new Movie() { Name = " Krish 2 !" };
-
-           // Customer customer = new Customer();
-
-            var customers = new List<Customer>
+            var movies = await dataStore.GetMoviesAsync();
+            if (movies.Count == 0)
             {
-                new Customer {Name = "Customer 1"},
-                new Customer {Name = "Customer 2"}
-            };
+                return NotFound();
+            }
 
             var viewModel = new RandomMovieViewModel
             {
-                Movie = movie,
-                Customer = customers
+                Movie = movies[System.Random.Shared.Next(movies.Count)],
+                Customers = await dataStore.GetCustomersAsync()
             };
 
-           
-            // var viewResult = new ViewResult();
-           // viewResult.ViewData.Model = viewModel;
-            
-             
-            return View(viewModel); 
-
+            return View(viewModel);
         }
-
-
-
     }
 }

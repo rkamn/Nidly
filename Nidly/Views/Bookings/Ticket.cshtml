@@ -1,0 +1,363 @@
+@model Nidly.ViewModels.TicketViewModel
+
+@{
+    ViewBag.Title = "Your movie ticket";
+    ViewBag.DocumentTitle = Model.Ticket.FileNameStem;
+    var indiaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+    var showLocal = TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.SpecifyKind(Model.Ticket.Showtime.StartsAtUtc, DateTimeKind.Utc),
+        indiaTimeZone);
+}
+
+<section class="booking-page ticket-page">
+    <article id="movie-ticket-content" class="movie-ticket" hidden>
+        <div class="movie-ticket-main">
+            <header class="movie-ticket-header">
+                <div class="movie-ticket-brand">
+                    <span class="movie-ticket-brand-mark" aria-hidden="true">N</span>
+                    <div>
+                        <p>NIDLY MOVIE CLUB</p>
+                        <h1>Movie Ticket</h1>
+                    </div>
+                </div>
+                @if (Model.Ticket.PaymentId is null)
+                {
+                    <span class="ticket-paid-badge">FREE · 100% COUPON</span>
+                }
+                else
+                {
+                    <span class="ticket-paid-badge">PAID · TEST MODE</span>
+                }
+            </header>
+
+            <div class="movie-ticket-title">
+                <span>FEATURE PRESENTATION</span>
+                <h2>@Model.Ticket.Booking.MovieName</h2>
+            </div>
+
+            <dl class="movie-ticket-details">
+                <div><dt>Customer</dt><dd>@Model.Ticket.Booking.CustomerName</dd></div>
+                @if (!string.IsNullOrWhiteSpace(Model.Ticket.Booking.CustomerMobileNumber))
+                {
+                    <div><dt>Mobile number</dt><dd>@Model.Ticket.Booking.CustomerMobileNumber</dd></div>
+                }
+                <div><dt>Date &amp; time</dt><dd>@showLocal.ToString("dddd, dd MMM yyyy · hh:mm tt") IST</dd></div>
+                <div><dt>Format</dt><dd>@Model.Ticket.Showtime.Format</dd></div>
+                <div><dt>Screen</dt><dd>@Model.Ticket.Showtime.ScreenName</dd></div>
+                <div><dt>Number of persons</dt><dd>@Model.Ticket.Booking.TicketCount</dd></div>
+                <div><dt>Price per person</dt><dd>₹@Model.Ticket.Booking.TicketPrice.ToString("N2")</dd></div>
+                @if (Model.Ticket.Booking.Discount > 0)
+                {
+                    <div><dt>Coupon (@Model.Ticket.Booking.CouponCode)</dt><dd>−₹@Model.Ticket.Booking.Discount.ToString("N2")</dd></div>
+                }
+                <div class="ticket-total">
+                    <dt>@(Model.Ticket.PaymentId is null ? "Total" : "Amount paid")</dt>
+                    <dd>₹@Model.Ticket.Booking.Total.ToString("N2")</dd>
+                </div>
+            </dl>
+
+            <footer class="movie-ticket-footer">
+                <div>
+                    <span>TICKET NUMBER</span>
+                    <strong>@Model.Ticket.TicketNumber.ToString("D8")</strong>
+                </div>
+                @if (Model.Ticket.PaymentId is not null)
+                {
+                    <span>Payment reference: @Model.Ticket.PaymentId</span>
+                }
+            </footer>
+        </div>
+
+        <aside class="movie-ticket-stub" aria-label="Ticket stub">
+            <div class="ticket-stub-top">
+                <span class="ticket-stub-overline">ADMIT @Model.Ticket.Booking.TicketCount</span>
+                <div class="ticket-stub-qr">
+                    <img src="@Model.QrCodeDataUri" alt="Scan to open this ticket" width="96" height="96" />
+                    <span>SCAN TO OPEN</span>
+                </div>
+            </div>
+            <span class="ticket-stub-label">SEAT@(Model.Ticket.SeatNumbers.Count == 1 ? "" : "S")</span>
+            <strong class="ticket-stub-seats">@string.Join(", ", Model.Ticket.SeatNumbers)</strong>
+            <dl class="ticket-stub-details">
+                <div class="ticket-stub-movie"><dt>MOVIE</dt><dd>@Model.Ticket.Booking.MovieName</dd></div>
+                <div><dt>FORMAT</dt><dd>@Model.Ticket.Showtime.Format</dd></div>
+                <div><dt>SCREEN</dt><dd>@Model.Ticket.Showtime.ScreenName</dd></div>
+                <div><dt>DATE</dt><dd>@showLocal.ToString("dd MMM yyyy")</dd></div>
+                <div><dt>SHOWTIME</dt><dd>@showLocal.ToString("hh:mm tt") IST</dd></div>
+            </dl>
+            <div class="ticket-stub-number">
+                <span>TICKET NO.</span>
+                <strong>@Model.Ticket.TicketNumber.ToString("D8")</strong>
+            </div>
+        </aside>
+    </article>
+
+    <div class="ticket-actions">
+        <button id="show-ticket-button"
+                class="action-button action-button-primary"
+                type="button"
+                aria-controls="movie-ticket-content"
+                aria-expanded="false">
+            Show ticket
+        </button>
+        <div class="ticket-download-group">
+            <button id="download-ticket-button"
+                    class="action-button action-button-primary"
+                    type="button"
+                    data-ticket-file-name="@Model.Ticket.FileNameStem"
+                    data-ticket-number="@Model.Ticket.TicketNumber"
+                    hidden>
+                <svg class="ticket-download-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3v12m0 0 5-5m-5 5-5-5" />
+                    <path d="M5 17v3h14v-3" />
+                </svg>
+                <span>Download ticket</span>
+            </button>
+            <span id="ticket-download-status" class="ticket-download-status" role="status" aria-live="polite"></span>
+        </div>
+        <a class="action-button action-button-quiet" asp-controller="Movies" asp-action="Index">Back to movies</a>
+    </div>
+</section>
+
+@section scripts {
+    <script>
+        (() => {
+            const ticket = document.getElementById("movie-ticket-content");
+            const showTicketButton = document.getElementById("show-ticket-button");
+            const downloadTicketButton = document.getElementById("download-ticket-button");
+            const downloadStatus = document.getElementById("ticket-download-status");
+
+            showTicketButton.addEventListener("click", () => {
+                ticket.hidden = false;
+                showTicketButton.hidden = true;
+                showTicketButton.setAttribute("aria-expanded", "true");
+                downloadTicketButton.hidden = false;
+                ticket.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+
+            function drawRoundedRectangle(context, x, y, width, height, radius, fill) {
+                context.beginPath();
+                context.moveTo(x + radius, y);
+                context.arcTo(x + width, y, x + width, y + height, radius);
+                context.arcTo(x + width, y + height, x, y + height, radius);
+                context.arcTo(x, y + height, x, y, radius);
+                context.arcTo(x, y, x + width, y, radius);
+                context.closePath();
+                context.fillStyle = fill;
+                context.fill();
+            }
+
+            function drawText(context, value, x, y, font, color, maxWidth) {
+                context.font = font;
+                context.fillStyle = color;
+                context.textAlign = "left";
+                context.fillText(value, x, y, maxWidth);
+            }
+
+            function drawWrappedText(context, value, x, y, maxWidth, lineHeight, font, color, maxLines = 2) {
+                context.font = font;
+                const words = value.split(/\s+/);
+                const lines = [];
+                let line = "";
+
+                for (const word of words) {
+                    const candidate = line ? `${line} ${word}` : word;
+                    if (line && context.measureText(candidate).width > maxWidth) {
+                        lines.push(line);
+                        line = word;
+                    } else {
+                        line = candidate;
+                    }
+                }
+
+                if (line) {
+                    lines.push(line);
+                }
+
+                if (lines.length > maxLines) {
+                    lines.length = maxLines;
+                    lines[maxLines - 1] = `${lines[maxLines - 1].slice(0, -1)}…`;
+                }
+
+                lines.forEach((text, index) => drawText(context, text, x, y + index * lineHeight, font, color, maxWidth));
+            }
+
+            async function createTicketImage() {
+                const canvas = document.createElement("canvas");
+                canvas.width = 1800;
+                canvas.height = 1200;
+                const context = canvas.getContext("2d");
+                if (!context) {
+                    throw new Error("Canvas is not available in this browser.");
+                }
+
+                const cleanText = element => element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+                const detailRows = Array.from(ticket.querySelectorAll(".movie-ticket-details > div"), element => ({
+                    label: cleanText(element.querySelector("dt")),
+                    value: cleanText(element.querySelector("dd")),
+                    isTotal: element.classList.contains("ticket-total")
+                }));
+                const stubRows = Array.from(ticket.querySelectorAll(".ticket-stub-details > div"), element => ({
+                    label: cleanText(element.querySelector("dt")),
+                    value: cleanText(element.querySelector("dd"))
+                }));
+                const qrImage = ticket.querySelector(".ticket-stub-qr img");
+                if (!qrImage) {
+                    throw new Error("The ticket QR code is missing.");
+                }
+                await qrImage.decode();
+
+                context.fillStyle = "#10111d";
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                drawRoundedRectangle(context, 40, 40, 1720, 1120, 36, "#191925");
+                context.save();
+                context.beginPath();
+                context.moveTo(1260, 40);
+                context.lineTo(1724, 40);
+                context.arcTo(1760, 40, 1760, 76, 36);
+                context.lineTo(1760, 1124);
+                context.arcTo(1760, 1160, 1724, 1160, 36);
+                context.lineTo(1260, 1160);
+                context.closePath();
+                context.clip();
+                context.fillStyle = "#f4e8cc";
+                context.fillRect(1260, 40, 500, 1120);
+                context.restore();
+
+                drawRoundedRectangle(context, 100, 95, 70, 70, 19, "#8c59ef");
+                drawText(context, "N", 122, 144, "700 40px Arial", "#ffffff", 44);
+                drawText(context, "NIDLY MOVIE CLUB", 192, 120, "700 16px Arial", "#b9a2e8", 400);
+                drawText(context, "Movie Ticket", 192, 158, "700 32px Arial", "#ffffff", 450);
+                const ticketBadge = cleanText(ticket.querySelector(".ticket-paid-badge"));
+                drawText(context, ticketBadge, 870, 145, "700 16px Arial", "#c5b2ec", 330);
+
+                drawRoundedRectangle(context, 100, 205, 1110, 150, 24, "#28253d");
+                drawText(context, "FEATURE PRESENTATION", 135, 252, "700 15px Arial", "#b9a2e8", 600);
+                drawWrappedText(
+                    context,
+                    cleanText(ticket.querySelector(".movie-ticket-title h2")),
+                    135,
+                    317,
+                    1040,
+                    44,
+                    "700 40px Arial",
+                    "#ffffff",
+                    1);
+
+                let detailRow = 0;
+                let detailColumn = 0;
+                detailRows.forEach(row => {
+                    if (row.isTotal && detailColumn > 0) {
+                        detailRow++;
+                        detailColumn = 0;
+                    }
+
+                    const x = row.isTotal ? 100 : 100 + detailColumn * 575;
+                    const y = 385 + detailRow * 104;
+                    const width = row.isTotal ? 1100 : 525;
+                    drawRoundedRectangle(context, x, y, width, 90, 15, row.isTotal ? "#37304f" : "#232330");
+                    drawText(context, row.label.toUpperCase(), x + 20, y + 30, "700 15px Arial", "#aaa2bb", width - 40);
+                    drawWrappedText(context, row.value, x + 20, y + 65, width - 40, 27, "600 22px Arial", "#ffffff", 2);
+
+                    if (row.isTotal) {
+                        detailRow++;
+                    } else if (++detailColumn === 2) {
+                        detailColumn = 0;
+                        detailRow++;
+                    }
+                });
+
+                const ticketNumber = cleanText(ticket.querySelector(".movie-ticket-footer strong"));
+                drawText(context, "TICKET NUMBER", 100, 1040, "700 15px Arial", "#b9a2e8", 300);
+                drawText(context, ticketNumber, 100, 1080, "700 27px Arial", "#ffffff", 400);
+                const paymentReference = cleanText(ticket.querySelector(".movie-ticket-footer > span"));
+                if (paymentReference) {
+                    drawText(context, paymentReference, 520, 1080, "500 16px Arial", "#c1bdca", 650);
+                }
+
+                drawText(context, cleanText(ticket.querySelector(".ticket-stub-overline")), 1310, 130, "700 16px Arial", "#6e5c38", 170);
+                context.fillStyle = "#ffffff";
+                context.fillRect(1495, 85, 220, 220);
+                context.drawImage(qrImage, 1510, 100, 190, 190);
+                drawText(context, "SCAN TO OPEN", 1535, 330, "700 12px Arial", "#6e5c38", 150);
+                drawRoundedRectangle(context, 1310, 385, 405, 130, 18, "#ebdfc4");
+                drawText(context, cleanText(ticket.querySelector(".ticket-stub-label")), 1332, 420, "700 14px Arial", "#6e5c38", 360);
+                drawWrappedText(
+                    context,
+                    cleanText(ticket.querySelector(".ticket-stub-seats")),
+                    1332,
+                    477,
+                    360,
+                    36,
+                    "700 32px Arial",
+                    "#25211a",
+                    2);
+
+                stubRows.forEach((row, index) => {
+                    const y = 580 + index * 78;
+                    drawText(context, row.label.toUpperCase(), 1310, y, "700 13px Arial", "#7d6a42", 400);
+                    drawWrappedText(context, row.value, 1310, y + 30, 400, 26, "600 19px Arial", "#25211a", 2);
+                });
+
+                drawText(context, "TICKET NO.", 1310, 1040, "700 13px Arial", "#7d6a42", 240);
+                drawText(context, ticketNumber, 1310, 1080, "700 25px Arial", "#25211a", 350);
+
+                const blob = await new Promise((resolve, reject) => {
+                    canvas.toBlob(result => result ? resolve(result) : reject(new Error("Could not encode the ticket image.")), "image/png");
+                });
+                const fileName = (downloadTicketButton.dataset.ticketFileName || "Nidly-Movie-Ticket")
+                    .replace(/[^a-z0-9._-]/gi, "-");
+                return new File([blob], `${fileName}.png`, { type: "image/png" });
+            }
+
+            function downloadTicketImage(file) {
+                const ticketNumber = downloadTicketButton.dataset.ticketNumber;
+                if (!/^\d+$/.test(ticketNumber || "")) {
+                    throw new Error("The ticket number is missing or invalid.");
+                }
+
+                const counterKey = `nidly.ticket-download-count:${ticketNumber}`;
+                const storedCount = window.localStorage.getItem(counterKey);
+                const previousCount = storedCount === null ? 0 : Number(storedCount);
+                if (!Number.isSafeInteger(previousCount) || previousCount < 0 || previousCount >= Number.MAX_SAFE_INTEGER) {
+                    throw new Error("The ticket download counter is invalid.");
+                }
+
+                const nextCount = previousCount + 1;
+                window.localStorage.setItem(counterKey, String(nextCount));
+                const fileName = file.name.replace(/\.png$/i, "") + ` (${nextCount}).png`;
+                const downloadUrl = URL.createObjectURL(file);
+                const downloadLink = document.createElement("a");
+                downloadLink.href = downloadUrl;
+                downloadLink.download = fileName;
+                downloadLink.hidden = true;
+                document.body.append(downloadLink);
+                downloadLink.click();
+                downloadLink.remove();
+                window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+                return fileName;
+            }
+
+            downloadTicketButton.addEventListener("click", async () => {
+                downloadStatus.textContent = "Preparing ticket image…";
+                let ticketImage;
+
+                try {
+                    ticketImage = await createTicketImage();
+                } catch (error) {
+                    console.error("Could not create the ticket image.", error);
+                    downloadStatus.textContent = "Could not create the ticket image. Please try again.";
+                    return;
+                }
+
+                try {
+                    const fileName = downloadTicketImage(ticketImage);
+                    downloadStatus.textContent = `Ticket image downloaded as ${fileName}.`;
+                } catch (error) {
+                    console.error("Could not download the ticket image.", error);
+                    downloadStatus.textContent = "Could not download the ticket image. Please try again.";
+                }
+            });
+        })();
+    </script>
+}

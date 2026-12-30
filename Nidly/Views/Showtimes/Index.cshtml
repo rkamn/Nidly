@@ -1,0 +1,104 @@
+@model Nidly.ViewModels.ShowtimeManagementViewModel
+
+@{
+    ViewBag.Title = "Manage shows";
+    var indiaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+}
+
+<section class="booking-page">
+    <header class="page-heading">
+        <div>
+            <p class="section-eyebrow">ADMINISTRATION</p>
+            <h1>Manage shows<span>.</span></h1>
+            <p class="page-description">Schedule movies in auditoriums and configure upcoming shows.</p>
+        </div>
+    </header>
+
+    @if (TempData["ShowtimeFormatSuccess"] is string successMessage)
+    {
+        <p class="showtime-format-message showtime-format-success" role="status">@successMessage</p>
+    }
+    @if (TempData["ShowtimeFormatError"] is string errorMessage)
+    {
+        <p class="showtime-format-message showtime-format-error" role="alert">@errorMessage</p>
+    }
+
+    <div class="admin-form-card">
+        <h2>Schedule a show</h2>
+        @if (Model.Movies.Count == 0 || Model.Auditoriums.Count == 0)
+        {
+            <p class="booking-secure-note">Add a movie and an active auditorium before scheduling shows.</p>
+        }
+        else
+        {
+            <form asp-action="Create" method="post" class="booking-form admin-form-grid">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="booking-validation" role="alert"></div>
+                <label asp-for="MovieId">Movie</label>
+                <select asp-for="MovieId" class="booking-input">
+                    <option value="0">Choose a movie</option>
+                    @foreach (var movie in Model.Movies)
+                    {
+                        <option value="@movie.Id">@movie.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="MovieId" class="booking-field-error"></span>
+                <label asp-for="StartsAtIndia"></label>
+                <input asp-for="StartsAtIndia" type="datetime-local" class="booking-input" />
+                <span asp-validation-for="StartsAtIndia" class="booking-field-error"></span>
+                <label asp-for="ScreenName"></label>
+                <select asp-for="ScreenName" class="booking-input">
+                    <option value="">Choose an auditorium</option>
+                    @foreach (var auditorium in Model.Auditoriums)
+                    {
+                        <option value="@auditorium.Name">@auditorium.Name · @(auditorium.Rows * auditorium.SeatsPerRow) seats</option>
+                    }
+                </select>
+                <span asp-validation-for="ScreenName" class="booking-field-error"></span>
+                <label asp-for="Format"></label>
+                <select asp-for="Format" class="booking-input">
+                    <option value="2D">2D</option>
+                    <option value="3D">3D</option>
+                </select>
+                <button type="submit" class="action-button action-button-primary">Schedule show</button>
+            </form>
+        }
+    </div>
+
+    <h2 class="admin-section-heading">Upcoming showtimes</h2>
+    @if (Model.Showtimes.Count == 0)
+    {
+        <p class="booking-secure-note">There are no upcoming shows to configure.</p>
+    }
+    else
+    {
+        <div class="showtime-format-list">
+            @foreach (var showtime in Model.Showtimes)
+            {
+                var showLocal = TimeZoneInfo.ConvertTimeFromUtc(
+                    DateTime.SpecifyKind(showtime.StartsAtUtc, DateTimeKind.Utc),
+                    indiaTimeZone);
+                var formatSelectId = $"showtime-format-{showtime.Id}";
+
+                <article class="showtime-format-row">
+                    <div class="showtime-format-meta">
+                        <strong>@showtime.MovieName</strong>
+                        <span>@showLocal.ToString("ddd, dd MMM yyyy · hh:mm tt") IST · @showtime.ScreenName</span>
+                    </div>
+                    <form asp-action="UpdateFormat" method="post" class="showtime-format-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="showtimeId" value="@showtime.Id" />
+                        <label for="@formatSelectId">Format</label>
+                        <select id="@formatSelectId" name="format" class="booking-input">
+                            <option value="2D" selected="@(showtime.Format == "2D")">2D</option>
+                            <option value="3D" selected="@(showtime.Format == "3D")">3D</option>
+                        </select>
+                        <button type="submit" class="action-button action-button-primary">Save</button>
+                    </form>
+                </article>
+            }
+        </div>
+    }
+
+    <p class="booking-secure-note">A format is locked once a show has an active booking or issued ticket. Counter-created seats follow the selected auditorium layout.</p>
+</section>

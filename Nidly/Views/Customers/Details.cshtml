@@ -5,4 +5,32 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<h2>@Model.Name</h2>
+<section class="customer-detail-page">
+    <a class="back-link" asp-controller="Customers" asp-action="Index">&larr; Back to members</a>
+    <article class="customer-detail-card">
+        <div class="customer-avatar customer-avatar-large">@Model.Name.Substring(0, 1).ToUpperInvariant()</div>
+        <p class="section-eyebrow">NIDLY MEMBER #@Model.Id.ToString("D2")</p>
+        <h1>@Model.Name</h1>
+        <p class="page-description">Customer profile in the Nidly movie club.</p>
+
+        @if (TempData["CustomerProfileMessage"] is string profileMessage)
+        {
+            <p class="customer-profile-success" role="status">@profileMessage</p>
+        }
+
+        <form asp-action="UpdateMobileNumber" method="post" class="customer-profile-form">
+            <input asp-for="Id" type="hidden" />
+            <label asp-for="MobileNumber">Mobile number</label>
+            <input asp-for="MobileNumber"
+                   class="booking-input"
+                   type="tel"
+                   inputmode="numeric"
+                   autocomplete="tel"
+                   placeholder="10-digit Indian mobile number" />
+            <span asp-validation-for="MobileNumber" class="booking-field-error"></span>
+            <button type="submit" class="action-button action-button-primary">Save mobile number</button>
+        </form>
+
+        <a class="action-button action-button-primary" asp-controller="Movies" asp-action="Index">Explore the movie shelf <span aria-hidden="true">&rarr;</span></a>
+    </article>
+</section>

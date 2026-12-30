@@ -1,28 +1,54 @@
 @model IEnumerable<Nidly.Models.Movie>
 
 @{
-    ViewBag.Title = "Movies";
-    Layout = "~/Views/Shared_Layout.cshtml";
- }
+    ViewBag.Title = "Movie shelf";
+}
 
-<h2>Movies</h2>
+<section class="catalog-page">
+    <header class="page-heading">
+        <div>
+            <p class="section-eyebrow">PICK YOUR NEXT FAVORITE</p>
+            <h1>The movie shelf<span>.</span></h1>
+            <p class="page-description">A handpicked corner of the Nidly sample collection. Find a title and make it movie night.</p>
+        </div>
+        <div class="catalog-count"><strong>@Model.Count().ToString("D2")</strong><span>SAMPLE TITLES</span></div>
+    </header>
 
-<table class="table table-bordered table-hover">
-        <thead>
-            <tr>
-                <th>Movie</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach(var movie in Model)
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">N</span>
+            <h2>The shelf is taking a breather.</h2>
+            <p>There aren't any sample movies to show right now.</p>
+        </div>
+    }
+    else
+    {
+        <div class="movie-grid">
+            @foreach (var movie in Model)
             {
-                <tr>
-                    <td>@movie.Name)</td>
-                </tr>
+                <article class="movie-card">
+                    <div class="movie-card-art @(movie.Id == 1 ? "movie-art-one" : "movie-art-two")">
+                        <span class="movie-card-index">NIDLY SAMPLE &bull; @movie.Id.ToString("D2")</span>
+                        <strong>@movie.Name</strong>
+                        <span class="movie-card-art-bottom">THE MOVIE SHELF</span>
+                    </div>
+                    <div class="movie-card-info">
+                        <div>
+                            <span class="card-overline">SAMPLE TITLE</span>
+                            <h2>@movie.Name</h2>
+                        </div>
+                        <span class="movie-card-badge">SAMPLE</span>
+                    </div>
+                    <a class="movie-book-link" asp-controller="Bookings" asp-action="Create" asp-route-movieId="@movie.Id">Book tickets <span aria-hidden="true">&rarr;</span></a>
+                </article>
             }
-        </tbody>
-    </table>
+        </div>
+    }
 
-
-
-
+    <aside class="catalog-note">
+        <span class="catalog-note-icon" aria-hidden="true">i</span>
+        <p>Reserve sample tickets and try the NEWYEAR2027 discount. Payments and persistent storage are not connected in this demo.</p>
+        <a asp-controller="Movies" asp-action="Random">Try a random pick <span aria-hidden="true">&rarr;</span></a>
+    </aside>
+</section>
