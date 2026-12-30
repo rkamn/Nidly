@@ -78,14 +78,9 @@ namespace Nidly.Controllers
                 : "Guest";
             if (isCounterSale)
             {
-                if (string.IsNullOrWhiteSpace(viewModel.CustomerName))
-                {
-                    ModelState.AddModelError(nameof(viewModel.CustomerName), "Enter the customer's name.");
-                }
-                else
-                {
-                    customerName = viewModel.CustomerName.Trim();
-                }
+                customerName = string.IsNullOrWhiteSpace(viewModel.CustomerName)
+                    ? "Guest"
+                    : viewModel.CustomerName.Trim();
             }
             if (ModelState.IsValid)
             {
@@ -113,7 +108,10 @@ namespace Nidly.Controllers
                     if (matchingCustomers.Count == 1)
                     {
                         customerId = matchingCustomers[0].Id;
-                        customerName = matchingCustomers[0].Name;
+                        if (!isCounterSale)
+                        {
+                            customerName = matchingCustomers[0].Name;
+                        }
                     }
                 }
             }
@@ -319,20 +317,22 @@ namespace Nidly.Controllers
         [HttpPost]
         [Authorize(Roles = "Admin,Counter")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Cancel(string ticketCode)
+        public async Task<IActionResult> Cancel(string ticketNumber)
         {
             if (User.IsInRole("Counter") && !User.HasClaim("CanCancel", "true"))
             {
                 return Forbid();
             }
-            if (string.IsNullOrWhiteSpace(ticketCode) || ticketCode.Length != 32)
+            if (string.IsNullOrWhiteSpace(ticketNumber)
+                || ticketNumber.Length != 8
+                || ticketNumber.Any(character => character is < '0' or > '9'))
             {
-                ModelState.AddModelError(nameof(ticketCode), "Enter a valid ticket code.");
+                ModelState.AddModelError(nameof(ticketNumber), "Enter the 8-digit ticket number printed on the ticket.");
                 return View();
             }
 
             var cancelled = await bookingStore.CancelTicketAsync(
-                ticketCode,
+                ticketNumber,
                 customerId: null,
                 cancelledByAccountId: TryGetAccountId(),
                 isCustomerRequest: false);

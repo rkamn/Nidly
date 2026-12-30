@@ -11,12 +11,12 @@ namespace Nidly.ViewModels
 
         [Required(ErrorMessage = "Enter a mobile number.")]
         [RegularExpression(@"^[6-9][0-9]{9}$", ErrorMessage = "Enter a valid 10-digit Indian mobile number.")]
-        [Display(Name = "Enter mobile number")]
+        [Display(Name = "Mobile number (required)")]
         public string MobileNumber { get; set; } = string.Empty;
 
         [StringLength(150)]
-        [Display(Name = "Customer name")]
-        public string CustomerName { get; set; } = string.Empty;
+        [Display(Name = "Customer name (optional)")]
+        public string CustomerName { get; set; } = "Guest";
 
         [Range(1, int.MaxValue, ErrorMessage = "Choose a showtime.")]
         [Display(Name = "Showtime")]

@@ -42,7 +42,7 @@
             @if (Model.IsCounterSale)
             {
                 <label asp-for="CustomerName"></label>
-                <input asp-for="CustomerName" class="booking-input" autocomplete="name" placeholder="Enter the customer's name" />
+                <input asp-for="CustomerName" class="booking-input" autocomplete="name" placeholder="Leave blank to use Guest" />
                 <span asp-validation-for="CustomerName" class="booking-field-error"></span>
             }
 

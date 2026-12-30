@@ -28,15 +28,14 @@ namespace Nidly.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateCounter(CounterManagementViewModel viewModel)
+        public async Task<IActionResult> CreateCounter([Bind(Prefix = "NewCounter")] CounterAccountViewModel input)
         {
             if (!ModelState.IsValid)
             {
                 return View("Counters", new CounterManagementViewModel(
-                    viewModel.NewCounter, await store.GetCountersAsync()));
+                    input, await store.GetCountersAsync()));
             }
 
-            var input = viewModel.NewCounter;
             var account = new RegisteredAccount(
                 0, input.Username, input.DisplayName, "Counter", null, null, string.Empty,
                 input.CanBook, input.CanCancel, true);

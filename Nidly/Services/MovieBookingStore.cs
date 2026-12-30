@@ -379,12 +379,12 @@ namespace Nidly.Services
                     "Choose seats from the selected show's auditorium.");
             }
 
-            if (string.IsNullOrWhiteSpace(customerName) || string.IsNullOrWhiteSpace(customerMobileNumber))
+            if (string.IsNullOrWhiteSpace(customerMobileNumber))
             {
-                return new BookingCreationResult(null, "CustomerName", "Enter the customer name and mobile number.");
+                return new BookingCreationResult(null, "MobileNumber", "Enter a mobile number.");
             }
 
-            customerName = customerName.Trim();
+            customerName = string.IsNullOrWhiteSpace(customerName) ? "Guest" : customerName.Trim();
             customerMobileNumber = customerMobileNumber.Trim();
             if (customerId.HasValue)
             {
@@ -935,18 +935,24 @@ namespace Nidly.Services
             DateTime startsAtUtc;
             int? bookingCustomerId;
             decimal total;
+            var isTicketNumber = ticketCode.Length == 8
+                && ticketCode.All(character => character is >= '0' and <= '9');
             await using (var findTicket = new MySqlCommand(
                 """
                 SELECT p.`BookingId`, p.`Status`, p.`ShowtimeId`, b.`CustomerId`, b.`Total`
                 FROM `TicketPaymentDetails` p
                 INNER JOIN `TicketBookings` b ON b.`Id` = p.`BookingId`
                 WHERE p.`TicketCode` = @ticketCode
+                   OR (@ticketNumber IS NOT NULL AND p.`TicketNumber` = @ticketNumber)
                 FOR UPDATE
                 """,
                 connection,
                 transaction))
             {
                 findTicket.Parameters.AddWithValue("@ticketCode", ticketCode);
+                findTicket.Parameters.AddWithValue(
+                    "@ticketNumber",
+                    isTicketNumber ? Convert.ToInt32(ticketCode, System.Globalization.CultureInfo.InvariantCulture) : DBNull.Value);
                 await using var reader = await findTicket.ExecuteReaderAsync(cancellationToken);
                 if (!await reader.ReadAsync(cancellationToken))
                 {

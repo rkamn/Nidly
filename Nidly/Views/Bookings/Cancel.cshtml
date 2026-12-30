@@ -21,9 +21,19 @@
     <div class="admin-form-card">
         <form asp-action="Cancel" method="post" class="booking-form">
             @Html.AntiForgeryToken()
-            <label for="ticketCode">Ticket code</label>
-            <input id="ticketCode" name="ticketCode" class="booking-input" minlength="32" maxlength="32" required />
-            <span class="booking-field-error">@Html.ValidationMessage("ticketCode")</span>
+            <label for="ticketNumber">Ticket number</label>
+            <input id="ticketNumber"
+                   name="ticketNumber"
+                   class="booking-input"
+                   type="text"
+                   inputmode="numeric"
+                   pattern="[0-9]{8}"
+                   minlength="8"
+                   maxlength="8"
+                   autocomplete="off"
+                   placeholder="8-digit number printed on the ticket"
+                   required />
+            <span class="booking-field-error">@Html.ValidationMessage("ticketNumber")</span>
             <button type="submit" class="action-button action-button-primary">Cancel ticket</button>
         </form>
     </div>
