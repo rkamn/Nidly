@@ -10,7 +10,7 @@ Install the .NET 10 SDK from [Microsoft's .NET download page](https://dotnet.mic
 export PATH="$HOME/.dotnet:$PATH"
 ```
 
-Store the MySQL connection string and Razorpay test keys in the .NET user-secrets store (outside the repository), then run the app in Development so it loads those local secrets:
+Store the MySQL connection string and Razorpay test keys in the .NET user-secrets store (outside the repository):
 
 ```sh
 dotnet user-secrets set "ConnectionStrings:Nidly" "Server=127.0.0.1;Port=3306;Database=Movie_Rental_System;User ID=root;Password=YOUR_LOCAL_MYSQL_PASSWORD;" --project Nidly/Nidly.csproj
@@ -18,14 +18,25 @@ dotnet user-secrets set "RAZORPAY_KEY_ID" "rzp_test_YOUR_KEY_ID" --project Nidly
 dotnet user-secrets set "RAZORPAY_KEY_SECRET" "YOUR_RAZORPAY_TEST_SECRET" --project Nidly/Nidly.csproj
 dotnet user-secrets set "NIDLY_ADMIN_USERNAME" "admin" --project Nidly/Nidly.csproj
 dotnet user-secrets set "NIDLY_ADMIN_PASSWORD" "admin" --project Nidly/Nidly.csproj
+```
+
+### Start the server
+
+1. Open Terminal and change to the repository root (the folder containing `Nidly.sln`).
+2. Run the app in Development so it loads the local user-secrets:
+
+```sh
 export ASPNETCORE_ENVIRONMENT=Development
 ASPNETCORE_URLS=http://localhost:5050 \
 dotnet run --project Nidly/Nidly.csproj
 ```
 
+3. Wait until the terminal shows that the app is listening on `http://localhost:5050`.
+4. Open [http://localhost:5050/Account/Login](http://localhost:5050/Account/Login) in a browser.
+
 For a shared or production database, create a restricted MySQL application user instead of using `root`.
 
-Open [http://localhost:5050/Account/Login](http://localhost:5050/Account/Login). Use these local demo credentials:
+Use these local demo credentials:
 
 | Login field | Value |
 | --- | --- |
@@ -33,7 +44,22 @@ Open [http://localhost:5050/Account/Login](http://localhost:5050/Account/Login).
 | Username | `admin` |
 | Password | `admin` |
 
-The app redirects unauthenticated visits to the login page. Stop it with **Ctrl+C** in the terminal.
+The app redirects unauthenticated visits to the login page.
+
+### Stop the server
+
+- If the server is still running in the foreground, return to the Terminal where `dotnet run` is running and press **Ctrl+C**.
+- If the terminal was closed or the server was started in the background, find the process listening on port 5050:
+
+```sh
+lsof -nP -iTCP:5050 -sTCP:LISTEN
+```
+
+Then stop the listed process by replacing `<PID>` with its process ID:
+
+```sh
+kill <PID>
+```
 
 > `admin` / `admin` is intentionally a local demo credential. Do not use it outside a private development machine. Set a strong password through `NIDLY_ADMIN_PASSWORD` before exposing the app to a network.
 
